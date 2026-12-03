@@ -15,11 +15,22 @@ from homeassistant.helpers.selector import (
 
 from .api import TonalApiError, TonalClient
 from .const import (
-    CONF_HOST, CONF_MIGRATE, CONF_MODE, CONF_NATIVE_TOKENS,
-    CONF_NATIVE_USER_ID, CONF_UPDATER_TOKEN, CONF_UPDATER_URL,
-    DEFAULT_HOST, DOMAIN, MODE_NATIVE,
+    CONF_HOST,
+    CONF_MIGRATE,
+    CONF_MODE,
+    CONF_NATIVE_TOKENS,
+    CONF_NATIVE_USER_ID,
+    CONF_UPDATER_TOKEN,
+    CONF_UPDATER_URL,
+    DEFAULT_HOST,
+    DOMAIN,
+    MODE_NATIVE,
 )
-from .native_backend import NativeAuthenticationRequired, NativeConnectionError, authenticate_account
+from .native_backend import (
+    NativeAuthenticationRequired,
+    NativeConnectionError,
+    authenticate_account,
+)
 from .updater import CompanionUpdateError, CompanionUpdater
 
 
