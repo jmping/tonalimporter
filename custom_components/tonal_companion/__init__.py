@@ -25,8 +25,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         except TonalApiError as err:
             raise UpdateFailed(str(err)) from err
 
-    entry.async_on_unload(entry.add_update_listener(async_update_options))
-
     coordinator = DataUpdateCoordinator(
         hass,
         logger=__import__("logging").getLogger(__name__),
@@ -42,6 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception as err:  # noqa: BLE001
         raise ConfigEntryNotReady(str(err)) from err
 
+    entry.async_on_unload(entry.add_update_listener(async_update_options))
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
