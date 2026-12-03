@@ -27,9 +27,10 @@ DISCLAIMER: This is an unofficial tool, not affiliated with Tonal Systems, Inc.
 Use at your own risk. See LICENSE for details.
 """
 
-import requests
 import json
 import time
+
+import requests
 import gzip
 import sys
 import os
