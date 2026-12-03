@@ -37,6 +37,7 @@ from getpass import getpass
 from typing import List, Dict, Any
 
 import requests
+
 __version__ = "3.1.0"
 
 # Tonal's public OAuth2 client (used by their mobile app)
