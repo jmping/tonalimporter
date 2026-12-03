@@ -2,65 +2,38 @@
 
 ## Project status
 
-ToneGet for Home Assistant is an unofficial community project. It is not affiliated with, endorsed by, or supported by Tonal Systems, Inc.
+ToneGet for Home Assistant is an unofficial community project, not affiliated with Tonal Systems, Inc. The data API and authentication workflow are unofficial and can change without notice.
 
-## Credential handling
+## Recommended native integration
 
-The Home Assistant companion flow is designed so your Tonal password is not stored in Git, Docker Compose, Home Assistant YAML, or the Home Assistant config entry.
+New HACS installations communicate **directly from the Home Assistant process to Tonal over HTTPS**; they do not run a separate Docker companion, privileged updater, network port, or hosted developer relay.
 
-When authentication is required:
+During initial sign-in and reauthentication, Home Assistant accepts the Tonal email and password. These are used for an authentication exchange only. The password is not persisted by ToneGet.
 
-1. Home Assistant presents a native email/password form.
-2. Home Assistant sends those credentials over the private local connection to the companion service.
-3. The companion service sends the credentials to Tonal's Auth0 endpoint over HTTPS for the authentication exchange.
-4. The password is not written to disk by this project.
-5. Returned Tonal token material is persisted in the companion service data volume so future syncs can run without storing/re-entering the password.
+**Tonal session tokens, including any refresh token issued upstream, are saved inside Home Assistant's config-entry storage** so the integration can operate without repeated passwords. Home Assistant config entries are **not encrypted by ToneGet**. Administrators who can access Home Assistant's configuration files and unencrypted backups may be able to read these tokens. Secure your Home Assistant host, backups, and account accordingly.
 
-Treat the token file as sensitive. The service writes it with restrictive permissions (`0600`). When a refresh token is available, the companion may use it to renew authentication automatically. Repeated confirmed authentication failures can cause Home Assistant to request reauthentication, but the companion intentionally retains saved token material so it can continue retrying and recover automatically if those credentials become usable again.
+The integration attempts token refresh and persists rotated credentials. Temporary network errors or upstream parsing failures should not erase saved tokens or force a login. Tonal ultimately controls whether refresh tokens are issued, their expiration, and revocation.
 
-The original standalone `sync_workouts.py` exporter uses credentials interactively and does not require the companion service token persistence model.
+Workout data is retrieved from Tonal and processed within Home Assistant. Sensors and recorder history may contain personal fitness information; protect associated backups.
 
-## Network exposure
+## Existing companion deployments (optional legacy mode)
 
-The companion HTTP API has no independent user-authentication layer because it is intended only for a trusted local/private network.
+Older installations retain their original architecture: Home Assistant contacts a separate local Docker companion. These users should continue to protect the unauthenticated companion HTTP API and keep it on a trusted private Docker network or loopback. **Do not expose companion port 8787 to the internet.**
 
-**Do not expose port 8787 to the public internet.** Prefer one of:
+The legacy companion stores Tonal token material in its Docker data volume (file permissions 0600). It does not persist the Tonal password. Existing users can migrate from the Home Assistant integration's Configure flow without deleting the HA config entry; keep a secure copy of the companion volume until verified.
 
-- a private Docker network shared with Home Assistant;
-- localhost/host-only access where appropriate;
-- a trusted LAN or private overlay such as Tailscale when deliberately configured.
+The standalone `sync_workouts.py` exporter still authenticates interactively and can create sensitive workout exports.
 
-Do not place the companion API behind a public reverse proxy unless you add an appropriate authentication and authorization layer yourself.
+## Privacy and reporting
 
-## Sensitive endpoints
+There is no ToneGet-hosted cloud relay, project telemetry, tracking pixel, or analytics backend. Tonal receives requests required to access your account.
 
-`POST /auth` accepts a Tonal email/password for the one-time authentication exchange. Anyone who can reach this endpoint can submit credentials to the service. This is why the service must remain private.
+**Never post passwords, session tokens, full workout exports, or private Home Assistant configuration files in public issues.** For security-sensitive reports contact the repository maintainer privately through the method listed on their GitHub profile. Describe the affected version, reproduction steps, and impact without providing actual credentials.
 
-`GET /summary` exposes personal workout/fitness information. Treat it as private data even though it does not contain the Tonal password or stored token.
+## User checklist
 
-The service must never include stored token material in `/health`, `/summary`, logs, or exceptions returned to Home Assistant.
-
-## Privacy
-
-This project includes no analytics, telemetry, tracking pixel, developer cloud relay, or hosted backend.
-
-Your workout data is retrieved from Tonal and processed locally by the companion service/Home Assistant. Exported workout files and Home Assistant history may contain sensitive personal fitness information; protect backups accordingly.
-
-## Reporting a vulnerability
-
-Please do **not** publish passwords, tokens, raw workout exports, or exploit details in a public issue.
-
-For a security-sensitive report, contact the repository maintainer privately through the contact method listed on the maintainer's GitHub profile. Include a concise description, affected version/commit, reproduction steps, and impact. Do not include real credentials.
-
-## User security checklist
-
-- Keep the companion service private.
-- Use a strong unique Tonal password.
-- Keep Home Assistant and Docker patched.
-- Protect the companion data volume and Home Assistant backups.
-- Do not paste token files or raw exports into GitHub issues.
-- Review configuration changes that alter the `ports:` mapping before deploying them.
-
-## Dependencies
-
-The companion/exporter intentionally keeps its Python dependency set small. Review `requirements.txt` and the Home Assistant custom component manifest before installation.
+- Use a unique Tonal password and protect your Home Assistant admin access.
+- Secure Home Assistant config entries and backups; native tokens are stored there.
+- Install updates through HACS and keep Home Assistant itself patched.
+- Do not publish raw workout data or tokens to GitHub issue trackers.
+- For legacy deployments, keep the companion API private and its Docker token volume protected.
