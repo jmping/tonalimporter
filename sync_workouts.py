@@ -28,8 +28,8 @@ Use at your own risk. See LICENSE for details.
 """
 
 import requests
-import time
 import json
+import time
 import gzip
 import sys
 import os
