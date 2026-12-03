@@ -168,3 +168,17 @@ The companion stores returned token material in its private data volume. To veri
 ### Upgrade after authentication changes
 
 HACS does not update `tonal_service.py`. Pull the matching release/branch and rebuild the companion Docker service, then upgrade the Home Assistant component through HACS when a compatible release is available. Keep the token data volume when recreating the container.
+
+## Diagnosing repeated sign-in prompts (companion versions with diagnostics)
+
+The companion exposes `GET /diagnostics` on its **private** local port. It returns only presence flags for saved ID/refresh tokens, consecutive auth failures, last successful synchronization, an estimated token expiry when known, and a companion version string; it never returns token values.
+
+From the Docker host run `curl -s http://127.0.0.1:8787/diagnostics`. If `refresh_token_present` is false, the upstream Auth0 exchange did not issue a refresh token (or the saved token file predates refresh support). If true and reauthentication continues, inspect companion logs for refresh rejection and confirm the service uses the current container image and persistent `tonalimporter_data` volume. A successful test under a real Tonal account is required to confirm upstream behavior.
+
+**Important:** HACS only updates the HA integration; it cannot update the separate companion image. Reinstalling the HA integration alone will not change the service's token-refresh logic. Do not print tokens or share the token file.
+
+## Updating the companion from the Home Assistant UI
+
+On Home Assistant OS/Supervised, a properly packaged Home Assistant add-on/app can expose an update button and handle companion image upgrades inside the UI. The current Docker Compose companion is **not** such an add-on. On Home Assistant Container (including a Mac-hosted Docker installation), Home Assistant does not manage unrelated Docker images/containers or their privileged Docker socket. Therefore an HA-integrated backend updater would require an additional authenticated local update agent or a Docker management service, carrying substantially greater privilege and security risk than the existing read-only integration.
+
+For the current deployment, prefer a pinned GHCR image plus a trusted host-side updater/Watchtower-like service, or a narrowly scoped host-side scheduler that pulls and recreates **only** the companion. Keep `tonalimporter_data` intact so saved tokens survive replacement. Do not expose a generic command-execution or Docker-socket endpoint to Home Assistant or the internet. Backend image auto-update and HA UI buttons have not been implemented by this diagnostic change.
