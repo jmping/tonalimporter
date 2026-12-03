@@ -27,14 +27,9 @@ DISCLAIMER: This is an unofficial tool, not affiliated with Tonal Systems, Inc.
 Use at your own risk. See LICENSE for details.
 """
 
-import json
-import time
-import gzip
-import sys
-import os
 from datetime import datetime
-from getpass import getpass
-from typing import List, Dict, Any
+from typing import Any, Dict, List
+import time
 
 import requests
 
