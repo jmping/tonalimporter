@@ -27,9 +27,9 @@ DISCLAIMER: This is an unofficial tool, not affiliated with Tonal Systems, Inc.
 Use at your own risk. See LICENSE for details.
 """
 
+import time
 from datetime import datetime
 from typing import Any, Dict, List
-import time
 
 import requests
 
@@ -97,10 +97,10 @@ def trim_export(data: dict) -> dict:
     """Trim entire export to remove unused fields."""
     trimmed = data.copy()
     
-    if 'user' in trimmed and trimmed['user']:
+    if trimmed.get('user'):
         trimmed['user'] = trim_dict(trimmed['user'], USER_FIELDS_TO_REMOVE)
     
-    if 'profile' in trimmed and trimmed['profile']:
+    if trimmed.get('profile'):
         trimmed['profile'] = trim_dict(trimmed['profile'], USER_FIELDS_TO_REMOVE)
     
     if 'workouts' in trimmed:
@@ -177,7 +177,7 @@ def authenticate(email: str, password: str) -> dict:
     elif response.status_code == 403:
         raise PermissionError("Access denied. Your account may be locked or require verification.")
     elif response.status_code != 200:
-        raise Exception(f"Authentication failed with status {response.status_code}")
+        raise TonalAuthenticationError(f"Authentication failed with status {response.status_code}")
     
     print("✅ Authentication successful!")
     result = response.json()
@@ -193,7 +193,7 @@ def get_user_info(id_token: str) -> dict:
     
     _raise_for_api_auth(response)
     if response.status_code != 200:
-        raise Exception(f"Failed to get user info: {response.status_code}")
+        raise ConnectionError(f"Failed to get user info: {response.status_code}")
     
     return response.json()
 
@@ -236,7 +236,7 @@ def download_workouts(id_token: str, user_id: str) -> List[Dict[Any, Any]]:
     
     _raise_for_api_auth(response)
     if response.status_code != 200:
-        raise Exception(f"Failed to fetch workouts: {response.status_code}")
+        raise ConnectionError(f"Failed to fetch workouts: {response.status_code}")
     
     total = int(response.headers.get('pg-total', 0))
     
@@ -303,7 +303,7 @@ def is_custom_workout(workout: dict) -> bool:
     return workout_type == 'Custom' or workout_type not in KNOWN_WORKOUT_TYPES
 
 
-def build_workout_template_entry(details: dict, workout_type: str = None) -> dict:
+def build_workout_template_entry(details: dict, workout_type: str | None = None) -> dict:
     """Keep only minimal template metadata useful for naming user activities."""
     title = (
         details.get("title")
@@ -450,7 +450,7 @@ def get_current_strength_scores(id_token: str, user_id: str) -> dict:
     data = response.json()
     
     if isinstance(data, list) and len(data) > 0:
-        print(f"   ✅ Got granular strength score data!")
+        print("   ✅ Got granular strength score data!")
         
         # Parse into more usable format
         parsed = {
