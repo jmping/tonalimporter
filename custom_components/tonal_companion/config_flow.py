@@ -15,13 +15,18 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import TonalApiError, TonalClient
-from .const import CONF_HOST, DEFAULT_HOST, DOMAIN
+from .const import CONF_HOST, CONF_UPDATER_TOKEN, CONF_UPDATER_URL, DEFAULT_HOST, DOMAIN
+from .updater import CompanionUpdateError, CompanionUpdater
 
 
 class TonalCompanionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle ToneGet setup and reauthentication."""
 
     VERSION = 1
+
+    @staticmethod
+    def async_get_options_flow(config_entry: config_entries.ConfigEntry) -> config_entries.OptionsFlow:
+        return ToneGetOptionsFlow()
 
     def __init__(self) -> None:
         self._host = DEFAULT_HOST
@@ -78,5 +83,43 @@ class TonalCompanionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     ),
                 }
             ),
+            errors=errors,
+        )
+
+
+class ToneGetOptionsFlow(config_entries.OptionsFlow):
+    """Configure the optional, locally authenticated backend updater."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            url = str(user_input.get(CONF_UPDATER_URL, "")).rstrip("/")
+            token = str(user_input.get(CONF_UPDATER_TOKEN, "")).strip()
+            if bool(url) != bool(token):
+                errors["base"] = "updater_pair_required"
+            elif url and (not url.startswith("http://") or not token):
+                errors["base"] = "invalid_updater"
+            elif url:
+                try:
+                    await self.hass.async_add_executor_job(CompanionUpdater(url, token).status)
+                except CompanionUpdateError:
+                    errors["base"] = "cannot_connect_updater"
+            if not errors:
+                return self.async_create_entry(title="", data={
+                    CONF_UPDATER_URL: url,
+                    CONF_UPDATER_TOKEN: token,
+                })
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({
+                vol.Optional(
+                    CONF_UPDATER_URL,
+                    default=self.config_entry.options.get(CONF_UPDATER_URL, ""),
+                ): str,
+                vol.Optional(CONF_UPDATER_TOKEN): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+            }),
             errors=errors,
         )
