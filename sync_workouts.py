@@ -28,6 +28,7 @@ Use at your own risk. See LICENSE for details.
 """
 
 import requests
+import time
 import json
 import gzip
 import sys
@@ -145,7 +146,10 @@ def refresh_authentication(refresh_token: str) -> dict:
     if response.status_code != 200:
         raise ConnectionError(f"Tonal token refresh failed with status {response.status_code}")
 
-    return response.json()
+    result = response.json()
+    if isinstance(result, dict):
+        result["issued_at"] = time.time()
+    return result
 
 
 def authenticate(email: str, password: str) -> dict:
@@ -180,7 +184,10 @@ def authenticate(email: str, password: str) -> dict:
         raise Exception(f"Authentication failed with status {response.status_code}")
     
     print("✅ Authentication successful!")
-    return response.json()
+    result = response.json()
+    if isinstance(result, dict):
+        result["issued_at"] = time.time()
+    return result
 
 
 def get_user_info(id_token: str) -> dict:
