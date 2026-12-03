@@ -42,6 +42,10 @@ class TonalClient:
         except (URLError, TimeoutError, OSError) as err:
             raise TonalApiError(str(err)) from err
 
+    def diagnostics(self) -> dict[str, Any]:
+        """Read non-secret companion auth/version status."""
+        return self._request("/diagnostics")
+
     def health(self) -> dict[str, Any]:
         return self._request("/health")
 
