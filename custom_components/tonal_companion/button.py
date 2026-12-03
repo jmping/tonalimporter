@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_UPDATER_TOKEN, CONF_UPDATER_URL, DOMAIN
+from .const import CONF_MODE, CONF_UPDATER_TOKEN, CONF_UPDATER_URL, DOMAIN, MODE_NATIVE
 from .updater import CompanionUpdateError, CompanionUpdater
 
 _LOGGER = logging.getLogger(__name__)
@@ -19,6 +19,8 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Only offer a button when a separate host updater is configured."""
+    if entry.data.get(CONF_MODE) == MODE_NATIVE:
+        return
     url = entry.options.get(CONF_UPDATER_URL)
     token = entry.options.get(CONF_UPDATER_TOKEN)
     if url and token:
