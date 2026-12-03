@@ -25,6 +25,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         except TonalApiError as err:
             raise UpdateFailed(str(err)) from err
 
+    entry.async_on_unload(entry.add_update_listener(async_update_options))
+
     coordinator = DataUpdateCoordinator(
         hass,
         logger=__import__("logging").getLogger(__name__),
@@ -51,3 +53,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return unloaded
+
+
+async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reload platforms when host-updater credentials are configured."""
+    await hass.config_entries.async_reload(entry.entry_id)
