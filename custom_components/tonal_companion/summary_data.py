@@ -1,8 +1,10 @@
 """ToneGet workout summary aggregation shared with the legacy companion."""
 from __future__ import annotations
+
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any, Dict
+
 
 def _parse_dt(value: str):
     if not value:
