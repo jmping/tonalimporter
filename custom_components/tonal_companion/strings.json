@@ -3,15 +3,16 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to Tonal Companion",
-        "description": "Enter the local URL of the Tonal companion service.",
+        "title": "Connect your Tonal account",
+        "description": "No separate Docker service or SSH setup is needed. Your Tonal password is exchanged for session tokens and is not saved.",
         "data": {
-          "host": "Companion service URL"
+          "email": "Tonal email",
+          "password": "Tonal password"
         }
       },
       "reauth_confirm": {
         "title": "Sign in to Tonal",
-        "description": "Tonal authentication is required. Your password is sent to the local Tonal companion service for this sign-in only and is not stored there.",
+        "description": "Your saved Tonal session needs renewal. Sign in again; the password is not saved.",
         "data": {
           "email": "Tonal email",
           "password": "Tonal password"
@@ -19,12 +20,36 @@
       }
     },
     "error": {
-      "cannot_connect": "Cannot connect to the local Tonal companion service.",
-      "invalid_auth": "Tonal rejected the credentials."
+      "cannot_connect": "Unable to reach Tonal right now. Please retry.",
+      "invalid_auth": "Tonal rejected the credentials.",
+      "wrong_account": "This Tonal account differs from the one already configured."
     },
     "abort": {
       "already_configured": "This Tonal companion service is already configured.",
       "reauth_successful": "Tonal authentication was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ToneGet installation mode",
+        "description": "Existing companion-based installations can migrate without deleting sensors. Choose the native integrated mode to eliminate the separate Docker backend.",
+        "data": {
+          "migrate_to_native": "Switch to native mode (no Docker backend)"
+        }
+      },
+      "migrate": {
+        "title": "Switch to native ToneGet",
+        "description": "Sign in to Tonal to migrate this existing integration to native mode. Existing Home Assistant entity IDs are preserved.",
+        "data": {
+          "email": "Tonal email",
+          "password": "Tonal password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Tonal rejected the sign-in.",
+      "cannot_connect": "Tonal is temporarily unavailable."
     }
   }
 }
