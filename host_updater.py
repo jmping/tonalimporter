@@ -81,6 +81,8 @@ def _configured_image() -> str:
     container_name = item.get("container_name")
     if container_name != SERVICE:
         raise RuntimeError("Updater expects the dedicated ToneGet container name")
+    if item.get("privileged") or item.get("network_mode") == "host":
+        raise RuntimeError("Unsafe container privileges/network are not supported")
     return image
 
 
