@@ -6,7 +6,7 @@ passwords are never saved. The upstream Tonal API is unofficial.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 
 import requests
@@ -29,11 +29,19 @@ from .tonal_data import (
 
 
 class NativeAuthenticationRequired(Exception):
-    """Tonal definitively rejected saved credentials."""
+    """Tonal definitively rejected saved credentials, preserving rotated token state."""
+
+    def __init__(self, message: str, tokens: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.tokens = tokens
 
 
 class NativeConnectionError(Exception):
-    """A network or transient service failure occurred."""
+    """A network or transient service failure occurred after any token rotation."""
+
+    def __init__(self, message: str, tokens: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.tokens = tokens
 
 
 def authenticate_account(email: str, password: str) -> tuple[dict[str, Any], str]:
@@ -107,33 +115,56 @@ def _get_summary(id_token: str, expected_user: str) -> dict[str, Any]:
 
 
 def synchronize(tokens: dict[str, Any], expected_user: str) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Fetch a complete summary and current credentials.
+    """Fetch a summary and renew tokens without losing rotated refresh credentials.
 
-    Only explicit authentication rejection is reclassified as auth failure.
-    Network and other unexpected failures must not force reauthentication.
+    An exception carries any newly issued token set so HA can persist it even
+    if the subsequent data fetch fails. A rejected user identity never changes
+    which Tonal account is associated with the HA config entry.
     """
     if not tokens.get("id_token") or not expected_user:
         raise NativeAuthenticationRequired("No saved Tonal session")
     current = dict(tokens)
-    # Refresh proactively when expiry metadata is available; don't lose saved
-    # token material in the HA entry if the following data download fails.
-    if _expires_soon(current) and current.get("refresh_token"):
-        current = _refresh(current)
+    rotated = False
     try:
-        summary = _get_summary(current["id_token"], expected_user)
-    except TonalAuthenticationError:
-        current = _refresh(current)
+        if _expires_soon(current) and current.get("refresh_token"):
+            current = _refresh(current)
+            rotated = True
         try:
             summary = _get_summary(current["id_token"], expected_user)
         except TonalAuthenticationError as exc:
-            raise NativeAuthenticationRequired("Tonal rejected renewed credentials") from exc
+            if rotated:
+                raise NativeAuthenticationRequired(
+                    "Tonal rejected renewed credentials", tokens=current
+                ) from exc
+            current = _refresh(current)
+            rotated = True
+            try:
+                summary = _get_summary(current["id_token"], expected_user)
+            except TonalAuthenticationError as again:
+                raise NativeAuthenticationRequired(
+                    "Tonal rejected renewed credentials", tokens=current
+                ) from again
+        return {
+            "status": "ok",
+            "auth_required": False,
+            "auth_failures": 0,
+            "last_sync": datetime.now(UTC).isoformat(),
+            "last_error": None,
+            "summary": summary,
+        }, current
+    except NativeAuthenticationRequired as exc:
+        if rotated and exc.tokens is None:
+            exc.tokens = current
+        raise
     except (requests.RequestException, ConnectionError) as exc:
-        raise NativeConnectionError("Tonal service temporarily unreachable") from exc
-    return {
-        "status": "ok",
-        "auth_required": False,
-        "auth_failures": 0,
-        "last_sync": datetime.now(UTC).isoformat(),
-        "last_error": None,
-        "summary": summary,
-    }, current
+        raise NativeConnectionError(
+            "Tonal service temporarily unreachable", tokens=current if rotated else None
+        ) from exc
+    except NativeConnectionError as exc:
+        if rotated and exc.tokens is None:
+            exc.tokens = current
+        raise
+    except Exception as exc:  # noqa: BLE001 - upstream parsing problems must not discard rotated tokens
+        raise NativeConnectionError(
+            "Tonal data synchronization failed", tokens=current if rotated else None
+        ) from exc
