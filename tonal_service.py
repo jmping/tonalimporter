@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, Optional
 
+from companion_diagnostics import auth_diagnostics
 from sync_workouts import (
     TonalAuthenticationError,
     apply_workout_titles,
@@ -487,6 +488,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
         with _state_lock:
             snapshot = json.loads(json.dumps(_state))
+        if self.path == "/diagnostics":
+            with _token_lock:
+                tokens = dict(_tokens)
+            self._send_json(auth_diagnostics(tokens, snapshot))
+            return
         if self.path == "/health":
             self._send_json({
                 "status": snapshot["status"],
