@@ -5,7 +5,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY sync_workouts.py tonal_service.py ./
+COPY sync_workouts.py tonal_service.py companion_diagnostics.py ./
 
 ENV PYTHONUNBUFFERED=1 \
     TONAL_SERVICE_HOST=0.0.0.0 \
