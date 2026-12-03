@@ -112,7 +112,7 @@ def status() -> dict[str, Any]:
         data["installed_image_id"] = current_id
         data["cached_image_id"] = available_id
         data["cached_update_available"] = bool(current_id and available_id and current_id != available_id)
-    except Exception:
+    except Exception:  # noqa: BLE001 - diagnostic status is best-effort
         data["status_error"] = "Unable to inspect the companion"
     return {"updater": data, "target_image": _image_ref(), "updates_managed_by": "host"}
 
