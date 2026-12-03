@@ -1,4 +1,7 @@
 DOMAIN = "tonal_companion"
 CONF_HOST = "host"
 DEFAULT_HOST = "http://127.0.0.1:8787"
-PLATFORMS = ["sensor"]
+PLATFORMS = ["sensor", "button"]
+CONF_UPDATER_URL = "updater_url"
+CONF_UPDATER_TOKEN = "updater_token"
+
