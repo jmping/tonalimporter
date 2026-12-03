@@ -9,6 +9,7 @@ on:
       - requirements.txt
       - sync_workouts.py
       - tonal_service.py
+      - companion_diagnostics.py
       - .github/workflows/publish-container.yml
   workflow_dispatch:
 
