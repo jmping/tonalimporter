@@ -127,7 +127,7 @@ def perform_update() -> None:
         running = compose("ps", "--status", "running", "--services")
         if SERVICE not in running.splitlines():
             raise RuntimeError("Companion is not running following update")
-    except Exception:
+    except Exception:  # noqa: BLE001 - isolate updater thread and retain failure status
         LOG.exception("ToneGet companion update failed")
         with STATE_LOCK:
             STATE["state"] = "failed"
