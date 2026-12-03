@@ -30,6 +30,14 @@ STATE_LOCK = threading.Lock()
 STATE: dict[str, Any] = {"state": "idle", "last_attempt": None, "last_success": None, "last_error": None}
 
 
+def _validate_ref() -> None:
+    """Prevent caller-controlled image/repository target substitution."""
+    if TARGET_IMAGE != "ghcr.io/jmping/tonalimporter":
+        raise RuntimeError("Only the official configured ToneGet companion image is allowed")
+    if not TAG or not all(c.isalnum() or c in "._-" for c in TAG):
+        raise RuntimeError("Invalid fixed companion image tag")
+
+
 def _api_key() -> str:
     """Load authentication secret from a file rather than command arguments."""
     path = os.environ.get("TONAL_UPDATER_KEY_FILE")
@@ -64,6 +72,7 @@ def _image_ref() -> str:
 
 def _configured_image() -> str:
     """Verify the allowlisted service image before running any update."""
+    _validate_ref()
     services = json.loads(compose("config", "--format", "json")).get("services", {})
     item = services.get(SERVICE) or {}
     image = item.get("image")
@@ -190,6 +199,7 @@ def main() -> None:
     if HOST not in {"127.0.0.1", "::1"}:
         raise RuntimeError("Updater must bind to loopback only")
     _api_key()
+    _validate_ref()
     _configured_image()
     if args.check:
         print("Updater configuration valid")
