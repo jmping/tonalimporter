@@ -94,7 +94,7 @@ class ToneGetOptionsFlow(config_entries.OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             url = str(user_input.get(CONF_UPDATER_URL, "")).rstrip("/")
-            token = str(user_input.get(CONF_UPDATER_TOKEN, "")).strip()
+            token = str(user_input.get(CONF_UPDATER_TOKEN, "")).strip() or str(self.config_entry.options.get(CONF_UPDATER_TOKEN, ""))
             if bool(url) != bool(token):
                 errors["base"] = "updater_pair_required"
             elif url and (not url.startswith("http://") or not token):
