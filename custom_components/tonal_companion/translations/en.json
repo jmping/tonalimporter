@@ -26,5 +26,22 @@
       "already_configured": "This Tonal companion service is already configured.",
       "reauth_successful": "Tonal authentication was successful."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Companion updater (optional)",
+        "description": "Configure a trusted, host-managed ToneGet updater. Only enter an updater service reachable on your private Docker network. Leave both blank to disable. Existing updater tokens are kept when this field is left blank.",
+        "data": {
+          "updater_url": "Local updater URL",
+          "updater_token": "Updater access token"
+        }
+      }
+    },
+    "error": {
+      "updater_pair_required": "Provide both an updater URL and token, or neither.",
+      "invalid_updater": "Enter a local HTTP updater URL and an access token.",
+      "cannot_connect_updater": "Cannot authenticate with the local ToneGet updater."
+    }
   }
 }
