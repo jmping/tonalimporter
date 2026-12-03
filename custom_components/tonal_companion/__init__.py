@@ -11,10 +11,19 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .api import TonalApiError, TonalAuthRequired, TonalClient
 from .const import (
-    CONF_HOST, CONF_MODE, CONF_NATIVE_TOKENS, CONF_NATIVE_USER_ID,
-    DOMAIN, MODE_NATIVE, PLATFORMS,
+    CONF_HOST,
+    CONF_MODE,
+    CONF_NATIVE_TOKENS,
+    CONF_NATIVE_USER_ID,
+    DOMAIN,
+    MODE_NATIVE,
+    PLATFORMS,
 )
-from .native_backend import NativeAuthenticationRequired, NativeConnectionError, synchronize
+from .native_backend import (
+    NativeAuthenticationRequired,
+    NativeConnectionError,
+    synchronize,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
