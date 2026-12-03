@@ -67,14 +67,42 @@ def _configured_image() -> str:
     services = json.loads(compose("config", "--format", "json")).get("services", {})
     item = services.get(SERVICE) or {}
     image = item.get("image")
-    if image != _image_ref() or "build" in item:
+    if len(services) != 1 or image != _image_ref() or "build" in item:
         raise RuntimeError("Compose must use the configured pinned/allowlisted ToneGet image")
+    container_name = item.get("container_name")
+    if container_name != SERVICE:
+        raise RuntimeError("Updater expects the dedicated ToneGet container name")
     return image
+
+
+def _current_container_image() -> str | None:
+    """Read image ID of the existing service without mutating Docker state."""
+    ids = compose("ps", "-q", SERVICE).splitlines()
+    if len(ids) != 1:
+        return None
+    value = docker("inspect", "--type", "container", "--format", "{{.Image}}", ids[0])
+    return value or None
+
+
+def _available_image_id() -> str | None:
+    try:
+        return docker("image", "inspect", "--format", "{{.Id}}", _image_ref())
+    except RuntimeError:
+        return None
 
 
 def status() -> dict[str, Any]:
     with STATE_LOCK:
         data = dict(STATE)
+    try:
+        _configured_image()
+        current_id = _current_container_image()
+        available_id = _available_image_id()
+        data["installed_image_id"] = current_id
+        data["cached_image_id"] = available_id
+        data["cached_update_available"] = bool(current_id and available_id and current_id != available_id)
+    except Exception:
+        data["status_error"] = "Unable to inspect the companion"
     return {"updater": data, "target_image": _image_ref(), "updates_managed_by": "host"}
 
 
