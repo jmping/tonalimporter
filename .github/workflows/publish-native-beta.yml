@@ -1,0 +1,59 @@
+name: Publish HACS-native beta release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/tonal_companion/manifest.json
+
+permissions:
+  contents: write
+
+jobs:
+  native-beta:
+    runs-on: ubuntu-latest
+    if: github.repository == 'jmping/tonalimporter'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check targeted beta version
+        id: version
+        shell: bash
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open("custom_components/tonal_companion/manifest.json"))["version"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" != "0.4.0" ]]; then
+            echo "No matching beta release; skipping."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish HACS beta release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          tag="v0.4.0-beta.1"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists: $tag"
+            exit 0
+          fi
+          cat > /tmp/toneget-release-notes.md <<'EOF'
+          Beta: Home Assistant-native ToneGet
+          
+          Install or upgrade through HACS. New installations now sign into Tonal
+          directly from Home Assistant and do not require a separate companion
+          container, SSH, Docker Compose, or host updater.
+          
+          Existing companion-based entries can migrate using **Configure** in
+          Home Assistant; their existing config entry and sensor IDs are retained.
+          Keep the original companion running until migration is verified.
+          
+          This is a beta for live-account testing. The upstream Tonal API is
+          unofficial and token-refresh behavior still requires real-user testing.
+          Protect Home Assistant backups because session tokens are stored in
+          its config-entry storage. The Tonal password is not persisted.
+          EOF
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "ToneGet 0.4.0 — native HACS beta" --notes-file /tmp/toneget-release-notes.md

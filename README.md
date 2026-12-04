@@ -1,36 +1,46 @@
 # ToneGet for Home Assistant
 
-<p align="center">
-  <img src="handle.jpg" alt="Generic strength-training handle artwork" width="320">
-</p>
+<p align="center"><img src="handle.jpg" alt="Generic strength-training handle artwork" width="320"></p>
 
-Unofficial Home Assistant integration and local companion service for accessing your own Tonal workout data.
-
-> **Before installing:** ToneGet requires a separately running **local companion service**. Deploy it first using the [Quick start](#quick-start). HACS installs only the Home Assistant integration, not the companion.
+**Your Tonal workout data in Home Assistant — no Docker companion, SSH, command line, or separate backend installation required.**
 
 <p align="center">
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=jmping&repository=tonalimporter&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open this repository in HACS"></a>
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=jmping&repository=tonalimporter&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Install ToneGet through HACS"></a>
   &nbsp;
   <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=tonal_companion"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add ToneGet in Home Assistant"></a>
 </p>
 
-The first button adds ToneGet to HACS as a custom repository. **Install the integration and restart Home Assistant** before using the second button to configure it. The second button does not install the companion service.
+> **0.4.0 beta test:** The native, no-companion integration has passed automated checks, but has not yet been verified with a live Tonal account or a production Home Assistant instance. If you are upgrading an existing installation, keep the legacy companion running until native mode has successfully synchronized and preserve a backup of its data volume.
 
-> **Not affiliated with Tonal Systems, Inc.** This is a community project. It is not produced, endorsed, sponsored, or supported by Tonal Systems, Inc. "Tonal" is used only to identify compatibility with the service. The artwork above is generic strength-training artwork, not Tonal branding.
+## Quick start (native mode; 0.4.0 beta)
 
-> **Vibecoded project:** this Home Assistant bridge was built collaboratively with an AI coding assistant on top of the community **ToneGet** exporter. It has been tested on a real Home Assistant installation and is intentionally labeled beta software. Expect rough edges, undocumented-API breakage, and occasional implementation choices that deserve review.
+1. In Home Assistant, open HACS and add `https://github.com/jmping/tonalimporter` as a **custom integration repository** if it is not already listed.
+2. Install **ToneGet for Home Assistant**, then restart Home Assistant as HACS instructs.
+3. Go to **Settings → Devices & services → Add integration → ToneGet for Home Assistant**.
+4. Enter your **Tonal email and password once**. The integration exchanges these credentials directly with Tonal over HTTPS, then stores session-token material in Home Assistant's config-entry storage. Your password is not persisted.
+5. Your workout and strength sensors appear directly in Home Assistant. Updates to both the integration and its bundled data-collection code arrive via HACS; there is no companion image to update.
 
-This repository is a fork of the community **ToneGet** exporter and retains its data-export functionality. This fork adds a local companion service plus a Home Assistant custom integration so workout and Strength Score data can appear as Home Assistant entities.
+**Privacy:** Tonal tokens are sensitive and are stored in Home Assistant's configuration storage/backups, which are not encrypted by ToneGet. Secure your HA instance and backups. No developer-hosted cloud relay or telemetry is used. Refresh-token availability and expiry are controlled by Tonal; repeated sign-in can still be required if Tonal does not issue or honor renewable credentials.
 
-## What it does
+### Existing companion-based installations
 
-- Authenticates to Tonal using the same unofficial API workflow used by ToneGet.
-- Keeps your Tonal password out of Git, Docker Compose, and Home Assistant YAML.
-- Lets Home Assistant present a native reauthentication form when Tonal requires login again.
-- Exposes a concise default set of Home Assistant sensors.
-- Creates a much larger set of detailed sensors disabled by default so users can opt into richer data without entity clutter.
-- Summarizes downloaded workout/set data locally; it does not create an entity for every historical set.
-- Keeps the companion API local/private; no cloud relay or project telemetry is used.
+Home Assistant **Settings → Devices & services → ToneGet → Configure → Switch to native mode**. Sign into Tonal. The same HA config entry is reused, so its existing entity unique IDs and dashboard references remain intact. Keep the old Docker companion running until native-mode syncing is verified, then you can retire it separately. Never delete the old companion token volume as part of migration without a backup. Migration is voluntary; existing companion installations are supported.
+
+## How it works
+
+```text
+Home Assistant UI
+     ↓  (one-time account sign-in)
+ToneGet custom integration installed via HACS
+     ↓  (HTTPS, scheduled data fetch and token refresh)
+Tonal (unofficial API)
+     ↓
+Home Assistant entities and history
+```
+
+All client and aggregation code runs inside Home Assistant. The original command-line exporter and legacy companion remain in the repository for existing installations, but they are **not needed** for new native-mode setups.
+
+> **Unofficial:** Not affiliated with or endorsed by Tonal Systems, Inc. The integration is community-built, developed with AI assistance, and relies on an undocumented upstream API that may change without notice.
 
 ## Home Assistant entities
 
@@ -61,134 +71,6 @@ Additional entities are created disabled by default and can be enabled from Home
 - Service diagnostics such as last sync and service status
 
 Some metrics depend on fields returned by Tonal and may be unavailable for older workouts or specific workout types. Record-style metrics are best values observed in the data returned to ToneGet; they are not claimed to be official Tonal PR records.
-
-## Architecture
-
-```text
-Home Assistant app / UI
-        |
-        v
-Home Assistant custom integration
-        |
-        | private local HTTP
-        v
-ToneGet companion service
-        |
-        | HTTPS authentication/data requests
-        v
-Tonal
-```
-
-The companion service should remain reachable only from the Home Assistant host, LAN, or private Docker network. Do not expose port 8787 publicly.
-
-### Prebuilt companion image (no local build)
-
-A GitHub Actions workflow publishes Docker images for **linux/amd64** and **linux/arm64** to GitHub Container Registry (GHCR). After the first successful publishing run, use the included `docker-compose.ghcr.yml` instead of building from source:
-
-```bash
-git clone https://github.com/jmping/tonalimporter.git
-cd tonalimporter
-docker compose -f docker-compose.ghcr.yml up -d
-```
-
-This uses the development `edge` image. For production, **pin a released version** in `docker-compose.ghcr.yml` once the matching tagged image has been published.
-
-To update the prebuilt image:
-
-```bash
-docker compose -f docker-compose.ghcr.yml pull
-docker compose -f docker-compose.ghcr.yml up -d
-```
-
-The companion token data persists in a named Docker volume. The default example binds port 8787 to localhost only; set up private Docker networking when Home Assistant is in another container. Never expose this unauthenticated API publicly.
-
-## Quick start
-
-**You need two pieces:** the companion Docker service and the Home Assistant integration installed through HACS. HACS does not install the companion.
-
-1. On a machine with Docker Compose, download this repository and start the **prebuilt** companion (no image build required):
-
-   ```bash
-   git clone https://github.com/jmping/tonalimporter.git
-   cd tonalimporter
-   docker compose -f docker-compose.ghcr.yml up -d
-   ```
-
-   The GHCR image must have been published successfully and made publicly readable. Until then, use the source-build instructions below.
-
-2. Confirm the service starts: `curl http://127.0.0.1:8787/health`. An `auth_required` response is expected before first sign-in.
-
-3. In HACS, add `jmping/tonalimporter` as a **custom Integration repository**, install **ToneGet for Home Assistant**, and restart Home Assistant.
-
-4. In **Settings → Devices & services → Add integration**, search for **ToneGet for Home Assistant**. Supply a companion URL reachable *from Home Assistant*, not merely from your browser. If both containers share a private Docker network, try `http://tonalimporter:8787`. On hosts supporting Docker host gateway access, `http://host.docker.internal:8787` may work.
-
-5. Sign into your Tonal account when the integration requests authentication.
-
-**Security:** The companion has no client authentication. Its default Compose file publishes port 8787 on localhost only. For a different host or container network, configure private connectivity deliberately; **never forward port 8787 to the internet**. See [HA_SETUP.md](HA_SETUP.md).
-
-**Updating:** HACS updates the HA component. Update the companion separately with `docker compose -f docker-compose.ghcr.yml pull` followed by `docker compose -f docker-compose.ghcr.yml up -d`. Keep the existing `tonalimporter_data` Docker volume to retain tokens. The `edge` tag tracks development; pin a published version for stable installations.
-
-## Installation
-
-### 1. Run the companion service
-
-```bash
-git clone https://github.com/jmping/tonalimporter.git
-cd tonalimporter
-cp docker-compose.example.yml docker-compose.yml
-docker compose up -d --build
-```
-
-No Tonal password is stored in the Compose file. Before authentication, this should report `auth_required`:
-
-```bash
-curl http://127.0.0.1:8787/health
-```
-
-### 2. Install the Home Assistant integration with HACS
-
-In HACS, add this repository as a **Custom repository** with category **Integration**:
-
-```text
-https://github.com/jmping/tonalimporter
-```
-
-Then install **ToneGet for Home Assistant** and restart Home Assistant.
-
-The companion service is still a separate Docker service; HACS installs and updates only the Home Assistant custom component. Companion-service changes require updating and rebuilding the local companion separately.
-
-For a Docker-based Home Assistant installation on the same host, the companion URL will commonly be one of:
-
-```text
-http://tonalimporter:8787
-http://host.docker.internal:8787
-```
-
-See [HA_SETUP.md](HA_SETUP.md) for more detail.
-
-### Manual Home Assistant installation
-
-If you prefer not to use HACS, copy:
-
-```text
-custom_components/tonal_companion/
-```
-
-into:
-
-```text
-/config/custom_components/tonal_companion/
-```
-
-Restart Home Assistant, then go to **Settings > Devices & services > Add Integration** and search for **ToneGet for Home Assistant**.
-
-## Authentication and privacy
-
-When authentication is required, Home Assistant presents email/password fields in its native UI. The credentials are sent over your private local connection to the companion service, used for the Tonal authentication exchange, and the password is not persisted by this project.
-
-The companion service stores only returned Tonal token material in its private data volume. Treat that token as sensitive. No analytics, telemetry, or developer-hosted backend is used.
-
-See [SECURITY.md](SECURITY.md) for security guidance.
 
 ## ToneGet exporter
 
