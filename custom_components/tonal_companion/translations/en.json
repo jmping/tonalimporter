@@ -49,7 +49,8 @@
     },
     "error": {
       "invalid_auth": "Tonal rejected the sign-in.",
-      "cannot_connect": "Tonal is temporarily unavailable."
+      "cannot_connect": "Tonal is temporarily unavailable.",
+      "already_configured": "This Tonal account already has a Home Assistant integration. Remove the duplicate only after verifying your existing sensors."
     },
     "abort": {
       "already_native": "ToneGet already runs directly inside Home Assistant. There is no separate backend to configure."
