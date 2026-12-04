@@ -10,11 +10,11 @@
   <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=tonal_companion"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add ToneGet in Home Assistant"></a>
 </p>
 
-> **Current status:** Native no-companion installation is implemented on an experimental development branch; it has not yet been released or validated with a live Tonal account. Existing released versions still require the companion. Do not rely on the new quick start until a native-mode release is available.
+> **0.4.0 beta test:** The native, no-companion integration has passed automated checks, but has not yet been verified with a live Tonal account or a production Home Assistant instance. If you are upgrading an existing installation, keep the legacy companion running until native mode has successfully synchronized and preserve a backup of its data volume.
 
-## Quick start (native mode)
+## Quick start (native mode; 0.4.0 beta)
 
-1. In Home Assistant, open HACS/Marketplace and add `https://github.com/jmping/tonalimporter` as a **custom integration repository** if it is not already listed.
+1. In Home Assistant, open HACS and add `https://github.com/jmping/tonalimporter` as a **custom integration repository** if it is not already listed.
 2. Install **ToneGet for Home Assistant**, then restart Home Assistant as HACS instructs.
 3. Go to **Settings → Devices & services → Add integration → ToneGet for Home Assistant**.
 4. Enter your **Tonal email and password once**. The integration exchanges these credentials directly with Tonal over HTTPS, then stores session-token material in Home Assistant's config-entry storage. Your password is not persisted.
