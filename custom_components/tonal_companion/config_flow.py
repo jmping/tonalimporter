@@ -6,6 +6,7 @@ from typing import Any, Mapping
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.selector import (
     TextSelector,
@@ -48,6 +49,7 @@ class TonalCompanionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     @staticmethod
+    @callback
     def async_get_options_flow(config_entry: config_entries.ConfigEntry) -> config_entries.OptionsFlow:
         return ToneGetOptionsFlow()
 
@@ -126,12 +128,12 @@ class TonalCompanionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
 
-class ToneGetOptionsFlow(config_entries.OptionsFlow):
+class ToneGetOptionsFlow(config_entries.OptionsFlowWithReload):
     """Migrate legacy companion entries without destroying entity identities."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         if self.config_entry.data.get(CONF_MODE) == MODE_NATIVE:
-            return self.async_create_entry(title="", data={})
+            return self.async_abort(reason="already_native")
         if user_input is not None and user_input.get(CONF_MIGRATE):
             return await self.async_step_migrate()
         return self.async_show_form(
@@ -163,7 +165,7 @@ class ToneGetOptionsFlow(config_entries.OptionsFlow):
                     },
                     options={},
                 )
-                return self.async_create_entry(title="", data={})
+                return self.async_create_entry(title="", data={"native_migrated": True})
         return self.async_show_form(
             step_id="migrate", data_schema=_credentials_schema(), errors=errors
         )
