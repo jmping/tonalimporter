@@ -96,3 +96,32 @@ def test_on_demand_refresh_before_known_expiry(backend, monkeypatch):
     }, "account-1")
     assert tokens["refresh_token"] == "keep"
     assert data["summary"]["token"] == "fresh"
+
+
+def test_profile_auth_rejection_is_not_silently_ignored(backend, monkeypatch):
+    class Rejected:
+        status_code = 401
+
+    monkeypatch.setattr(backend.get_user_profile.__globals__["requests"], "get", lambda *a, **k: Rejected())
+    with pytest.raises(backend.TonalAuthenticationError):
+        backend.get_user_profile("expired", "account-1")
+
+
+def test_pagination_http_error_does_not_publish_partial_history(backend, monkeypatch):
+    class Response:
+        def __init__(self, status, total=None, batch=None):
+            self.status_code = status
+            self.headers = {"pg-total": str(total)} if total is not None else {}
+            self.batch = batch
+
+        def json(self):
+            return self.batch
+
+    responses = iter([
+        Response(200, total=125),
+        Response(200, batch=[{"id": f"workout-{i}"} for i in range(100)]),
+        Response(503),
+    ])
+    monkeypatch.setattr(backend.download_workouts.__globals__["requests"], "get", lambda *a, **k: next(responses))
+    with pytest.raises(ConnectionError, match="offset 100"):
+        backend.download_workouts("session", "account-1")
