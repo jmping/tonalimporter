@@ -50,6 +50,9 @@
     "error": {
       "invalid_auth": "Tonal rejected the sign-in.",
       "cannot_connect": "Tonal is temporarily unavailable."
+    },
+    "abort": {
+      "already_native": "ToneGet already runs directly inside Home Assistant. There is no separate backend to configure."
     }
   }
 }
