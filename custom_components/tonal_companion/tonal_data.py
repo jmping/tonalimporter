@@ -207,6 +207,7 @@ def get_user_profile(id_token: str, user_id: str) -> dict:
         timeout=30
     )
     
+    _raise_for_api_auth(response)
     if response.status_code != 200:
         return {}
     
