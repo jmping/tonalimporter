@@ -258,9 +258,8 @@ def download_workouts(id_token: str, user_id: str) -> List[Dict[Any, Any]]:
         
         _raise_for_api_auth(response)
         if response.status_code != 200:
-            print(f"⚠️  Error at offset {offset}, continuing...")
-            offset += limit
-            continue
+            # Do not silently publish partial workout history to Home Assistant.
+            raise ConnectionError(f"Tonal pagination failed at offset {offset}: HTTP {response.status_code}")
         
         batch = response.json()
         all_workouts.extend(batch)
