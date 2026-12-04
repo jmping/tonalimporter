@@ -156,16 +156,27 @@ class ToneGetOptionsFlow(config_entries.OptionsFlowWithReload):
             except Exception:  # noqa: BLE001 - never expose upstream secrets
                 errors["base"] = "cannot_connect"
             else:
-                self.hass.config_entries.async_update_entry(
-                    self.config_entry,
-                    data={
-                        CONF_MODE: MODE_NATIVE,
-                        CONF_NATIVE_USER_ID: user_id,
-                        CONF_NATIVE_TOKENS: tokens,
-                    },
-                    options={},
-                )
-                return self.async_create_entry(title="", data={"native_migrated": True})
+                stable_id = f"tonal_{user_id}"
+                if any(
+                    existing.entry_id != self.config_entry.entry_id
+                    and existing.unique_id == stable_id
+                    for existing in self.hass.config_entries.async_entries(DOMAIN)
+                ):
+                    errors["base"] = "already_configured"
+                else:
+                    # Preserve the entry ID (and existing sensor unique IDs),
+                    # while updating the account identity used for deduplication.
+                    self.hass.config_entries.async_update_entry(
+                        self.config_entry,
+                        unique_id=stable_id,
+                        data={
+                            CONF_MODE: MODE_NATIVE,
+                            CONF_NATIVE_USER_ID: user_id,
+                            CONF_NATIVE_TOKENS: tokens,
+                        },
+                        options={},
+                    )
+                    return self.async_create_entry(title="", data={"native_migrated": True})
         return self.async_show_form(
             step_id="migrate", data_schema=_credentials_schema(), errors=errors
         )
