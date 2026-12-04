@@ -88,10 +88,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception as err:  # noqa: BLE001
         raise ConfigEntryNotReady(str(err)) from err
 
-    # Only legacy options need reload listeners. Native token rotations update
-    # config-entry data frequently and must NOT cause a Home Assistant reload.
-    if not native:
-        entry.async_on_unload(entry.add_update_listener(async_update_options))
+    # No config-entry update listener: refresh-token writes must not reload HA.
+    # OptionsFlowWithReload handles user-initiated legacy-to-native migration.
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -103,8 +101,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return unloaded
-
-
-async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload on option changes."""
-    await hass.config_entries.async_reload(entry.entry_id)
